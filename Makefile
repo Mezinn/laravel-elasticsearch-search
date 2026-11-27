@@ -1,4 +1,4 @@
-.PHONY: up down dev check test shell logs
+.PHONY: up down dev check test bench shell logs
 
 up: ## Build and start the stack
 	docker compose up -d --build
@@ -14,6 +14,10 @@ check: ## Coding standard, static analysis, layer rules and tests
 
 test: ## Tests only
 	docker compose exec app composer test
+
+bench: ## Latency benchmark against the running stack, written to docs/benchmark.md
+	docker compose exec app php artisan search:benchmark --http=http://nginx --iterations=500 --warmup=50 --output=storage/benchmark.md
+	docker compose cp app:/var/www/html/storage/benchmark.md docs/benchmark.md
 
 shell: ## Shell in the app container
 	docker compose exec app sh

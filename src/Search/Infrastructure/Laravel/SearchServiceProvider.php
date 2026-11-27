@@ -14,6 +14,7 @@ use App\Search\Application\SyncProducts\SyncScheduler;
 use App\Search\Domain\Index\SearchIndex;
 use App\Search\Domain\ProductSearchEngine;
 use App\Search\Infrastructure\Catalog\CatalogReader;
+use App\Search\Infrastructure\Console\BenchmarkCommand;
 use App\Search\Infrastructure\Console\ReindexCommand;
 use App\Search\Infrastructure\Elasticsearch\ElasticsearchProductSearchEngine;
 use App\Search\Infrastructure\Elasticsearch\ElasticsearchSearchIndex;
@@ -72,7 +73,7 @@ final class SearchServiceProvider extends ServiceProvider
         $events->listen(BrandRenamed::class, FlushFacetLabels::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ReindexCommand::class]);
+            $this->commands([ReindexCommand::class, BenchmarkCommand::class]);
         }
     }
 }

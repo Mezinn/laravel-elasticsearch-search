@@ -77,6 +77,27 @@ final readonly class CatalogReader implements CatalogProductIds
     }
 
     /**
+     * Product names in one locale, for building realistic benchmark queries.
+     *
+     * @param positive-int $limit
+     * @return list<string>
+     */
+    public function sampleNames(string $locale, int $limit): array
+    {
+        $names = [];
+
+        foreach ($this->db->table('products')->orderBy('id')->limit($limit)->pluck('name') as $name) {
+            $texts = is_string($name) ? self::json($name) : [];
+
+            if (isset($texts[$locale])) {
+                $names[] = $texts[$locale];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
      * @return array<string, string> brand slug => name
      */
     public function brandNames(): array
