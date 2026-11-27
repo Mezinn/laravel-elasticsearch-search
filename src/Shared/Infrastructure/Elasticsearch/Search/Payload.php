@@ -107,6 +107,19 @@ final readonly class Payload
     }
 
     /**
+     * The elements of a payload that is itself a JSON array of objects.
+     *
+     * @return list<self>
+     */
+    public function items(): array
+    {
+        return array_values(array_map(
+            static fn (mixed $item): self => is_array($item) ? new self($item) : throw UnexpectedPayload::type('[]', 'list of objects', $item),
+            $this->data,
+        ));
+    }
+
+    /**
      * @return list<string>
      */
     public function keys(): array
