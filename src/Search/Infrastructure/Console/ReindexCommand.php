@@ -13,13 +13,16 @@ use App\Search\Application\RollbackIndex\RollbackIndexHandler;
 use App\Search\Domain\Index\RebuildAlreadyRunning;
 use App\Search\Domain\Index\RebuildReport;
 use App\Search\Infrastructure\Catalog\CatalogReader;
+use App\Search\Infrastructure\Elasticsearch\ProductIndex;
+use App\Shared\Infrastructure\Elasticsearch\Index\IndexManager;
 use Illuminate\Console\Command;
 
 final class ReindexCommand extends Command
 {
     protected $signature = 'search:reindex
         {--rollback : Switch back to the previous index version instead of rebuilding}
-        {--unlock : Clear the lock left behind by a crashed rebuild}';
+        {--unlock : Clear the lock left behind by a crashed rebuild}
+        {--if-missing : Only build if no version is being served yet}';
 
     protected $description = 'Rebuild the products index into a new version and switch to it without downtime';
 
@@ -28,7 +31,15 @@ final class ReindexCommand extends Command
         RollbackIndexHandler $rollback,
         ReleaseRebuildLockHandler $release,
         CatalogReader $catalog,
+        IndexManager $indices,
+        ProductIndex $definition,
     ): int {
+        if ($this->option('if-missing') === true && $indices->exists($definition)) {
+            $this->components->info('The index is already being served; nothing to do.');
+
+            return self::SUCCESS;
+        }
+
         if ($this->option('unlock') === true) {
             $release(new ReleaseRebuildLock);
             $this->components->info('Rebuild lock released.');

@@ -25,6 +25,7 @@ x-app: &app
     QUEUE_CONNECTION: redis
     SESSION_DRIVER: cookie
     ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    CATALOG_SIZE: ${CATALOG_SIZE:-100000}
   depends_on:
     postgres:
       condition: service_healthy
@@ -34,8 +35,17 @@ x-app: &app
       condition: service_healthy
 
 services:
+  # One-shot: migrate, generate the catalogue and build the first index version. Idempotent.
+  init:
+    <<: *app
+    command: sh -c 'php artisan migrate --force && php artisan catalog:generate --if-empty --count="$$CATALOG_SIZE" && php artisan search:reindex --if-missing'
+    restart: "no"
+
   app:
     <<: *app
+    depends_on:
+      init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "SCRIPT_NAME=/fpm-ping SCRIPT_FILENAME=/fpm-ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
       interval: 5s
@@ -45,6 +55,9 @@ services:
   queue:
     <<: *app
     command: php artisan queue:work --queue=search,default --max-time=3600
+    depends_on:
+      init:
+        condition: service_completed_successfully
 
   nginx:
     image: nginx:1.27-alpine

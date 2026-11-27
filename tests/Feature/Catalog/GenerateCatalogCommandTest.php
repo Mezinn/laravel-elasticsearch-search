@@ -14,3 +14,10 @@ it('generates a catalogue from the console', function (): void {
 it('rejects a non-positive count', function (): void {
     $this->artisan('catalog:generate', ['--count' => 0])->assertFailed();
 });
+
+it('leaves an existing catalogue alone with --if-empty', function (): void {
+    $this->artisan('catalog:generate', ['--count' => 100])->assertSuccessful();
+    $this->artisan('catalog:generate', ['--count' => 100, '--if-empty' => true])->assertSuccessful();
+
+    expect(ProductRecord::query()->count())->toBe(100);
+});

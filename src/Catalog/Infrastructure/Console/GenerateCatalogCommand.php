@@ -13,7 +13,8 @@ final class GenerateCatalogCommand extends Command
     protected $signature = 'catalog:generate
         {--count=100000 : Number of products to generate}
         {--seed=42 : Random seed; the same seed gives the same catalogue}
-        {--fresh : Delete existing products first}';
+        {--fresh : Delete existing products first}
+        {--if-empty : Do nothing if there already are products}';
 
     protected $description = 'Fill the database with a synthetic multilingual product catalogue';
 
@@ -26,6 +27,12 @@ final class GenerateCatalogCommand extends Command
             $this->components->error('--count must be a positive whole number.');
 
             return self::FAILURE;
+        }
+
+        if ($this->option('if-empty') === true && ProductRecord::query()->toBase()->exists()) {
+            $this->components->info('The catalogue already has products; nothing to do.');
+
+            return self::SUCCESS;
         }
 
         if ($this->option('fresh') === true) {

@@ -19,4 +19,4 @@ shell: ## Shell in the app container
 	docker compose exec app sh
 
 logs: ## Follow application logs
-	docker compose logs -f app queue
+	docker compose logs -f init app queue

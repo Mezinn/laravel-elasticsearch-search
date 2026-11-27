@@ -8,5 +8,6 @@ x-dev: &dev
     PHP_OPCACHE_VALIDATE_TIMESTAMPS: "1"
 
 services:
+  init: *dev
   app: *dev
   queue: *dev

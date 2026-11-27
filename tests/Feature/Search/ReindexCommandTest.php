@@ -28,3 +28,8 @@ it('explains how to recover from a stale lock', function (): void {
     $this->artisan('search:reindex', ['--unlock' => true])->assertSuccessful();
     $this->artisan('search:reindex')->assertSuccessful();
 });
+
+it('builds only once with --if-missing', function (): void {
+    $this->artisan('search:reindex', ['--if-missing' => true])->expectsOutputToContain('Now serving')->assertSuccessful();
+    $this->artisan('search:reindex', ['--if-missing' => true])->expectsOutputToContain('nothing to do')->assertSuccessful();
+});
