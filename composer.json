@@ -28,10 +28,6 @@
         }
     },
     "scripts": {
-        "test": [
-            "@php artisan config:clear --ansi",
-            "@php artisan test"
-        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
@@ -41,6 +37,15 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "lint": [
+            "pint --test"
+        ],
+        "fix": [
+            "pint"
+        ],
+        "check": [
+            "@lint"
         ]
     },
     "extra": {
