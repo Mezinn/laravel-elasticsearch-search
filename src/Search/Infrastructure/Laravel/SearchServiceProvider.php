@@ -10,10 +10,10 @@ use App\Search\Infrastructure\Catalog\CatalogReader;
 use App\Search\Infrastructure\Console\ReindexCommand;
 use App\Search\Infrastructure\Elasticsearch\ElasticsearchProductSearchEngine;
 use App\Search\Infrastructure\Elasticsearch\ElasticsearchSearchIndex;
+use App\Search\Infrastructure\Elasticsearch\ProductDocumentWriter;
 use App\Search\Infrastructure\Elasticsearch\ProductIndex;
 use App\Shared\Infrastructure\Elasticsearch\Index\IndexBuildRegistry;
 use App\Shared\Infrastructure\Elasticsearch\Index\IndexManager;
-use Elastic\Elasticsearch\Client;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -39,7 +39,7 @@ final class SearchServiceProvider extends ServiceProvider
             $config = new SearchConfig($app->make(Repository::class));
 
             return new ElasticsearchSearchIndex(
-                client: $app->make(Client::class),
+                writer: $app->make(ProductDocumentWriter::class),
                 indices: $app->make(IndexManager::class),
                 builds: $app->make(IndexBuildRegistry::class),
                 definition: $app->make(ProductIndex::class),
