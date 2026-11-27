@@ -14,17 +14,26 @@ use Illuminate\Contracts\Translation\Translator;
 /**
  * Display labels for facet values. The index stores slugs and keys only, so renaming a brand
  * doesn't change facet keys and responses stay small.
+ *
+ * Labels are read from the shared cache once per instance, i.e. once per request, not once
+ * per facet bucket: a search labels around 70 buckets.
  */
-final readonly class FacetLabels
+final class FacetLabels
 {
     private const string BRANDS_KEY = 'search:labels:brands';
 
     private const string CATEGORIES_KEY = 'search:labels:categories';
 
+    /** @var array<string, string>|null */
+    private ?array $brands = null;
+
+    /** @var array<string, array<string, string>>|null */
+    private ?array $categories = null;
+
     public function __construct(
-        private Cache $cache,
-        private CatalogReader $catalog,
-        private Translator $translator,
+        private readonly Cache $cache,
+        private readonly CatalogReader $catalog,
+        private readonly Translator $translator,
     ) {}
 
     public function label(FacetName $facet, string $value, Locale $locale): string
@@ -55,6 +64,8 @@ final readonly class FacetLabels
     {
         $this->cache->forget(self::BRANDS_KEY);
         $this->cache->forget(self::CATEGORIES_KEY);
+        $this->brands = null;
+        $this->categories = null;
     }
 
     /**
@@ -62,7 +73,7 @@ final readonly class FacetLabels
      */
     private function brands(): array
     {
-        return $this->cache->rememberForever(self::BRANDS_KEY, fn (): array => $this->catalog->brandNames());
+        return $this->brands ??= $this->cache->rememberForever(self::BRANDS_KEY, fn (): array => $this->catalog->brandNames());
     }
 
     /**
@@ -70,7 +81,7 @@ final readonly class FacetLabels
      */
     private function categories(): array
     {
-        return $this->cache->rememberForever(self::CATEGORIES_KEY, fn (): array => $this->catalog->categoryNames());
+        return $this->categories ??= $this->cache->rememberForever(self::CATEGORIES_KEY, fn (): array => $this->catalog->categoryNames());
     }
 
     private function translation(string $key, Locale $locale): ?string
