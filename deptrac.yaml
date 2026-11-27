@@ -1,0 +1,73 @@
+# Layer rules for the bounded contexts.
+#
+#   Domain          depends on nothing but the shared kernel
+#   Application     depends on its own domain
+#   Infrastructure  adapters: may use everything below it, the framework and Elasticsearch
+#
+# Contexts talk to each other only through the Catalog's published events.
+# Search reads catalogue tables through its own adapter, never through Catalog classes.
+
+deptrac:
+  paths:
+    - ./src
+  layers:
+    - name: SharedDomain
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Shared\\Domain\\#' }
+    - name: SharedApplication
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Shared\\Application\\#' }
+    - name: SharedInfrastructure
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Shared\\Infrastructure\\#' }
+
+    - name: CatalogDomain
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\Catalog\\Domain\\#' }
+          must_not:
+            - { type: classNameRegex, value: '#^App\\Catalog\\Domain\\Event\\#' }
+    - name: CatalogEvents
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Catalog\\Domain\\Event\\#' }
+    - name: CatalogApplication
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Catalog\\Application\\#' }
+    - name: CatalogInfrastructure
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Catalog\\Infrastructure\\#' }
+
+    - name: SearchDomain
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Search\\Domain\\#' }
+    - name: SearchApplication
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Search\\Application\\#' }
+    - name: SearchInfrastructure
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Search\\Infrastructure\\#' }
+
+    - name: Laravel
+      collectors:
+        - { type: classNameRegex, value: '#^Illuminate\\#' }
+    - name: Elasticsearch
+      collectors:
+        - { type: classNameRegex, value: '#^Elastic\\#' }
+
+  ruleset:
+    SharedDomain: ~
+    SharedApplication: [SharedDomain]
+    SharedInfrastructure: [SharedDomain, SharedApplication, Laravel, Elasticsearch]
+
+    CatalogEvents: [SharedDomain]
+    CatalogDomain: [SharedDomain, CatalogEvents]
+    CatalogApplication: [SharedDomain, SharedApplication, CatalogDomain, CatalogEvents]
+    CatalogInfrastructure: [SharedDomain, SharedApplication, SharedInfrastructure, CatalogDomain, CatalogEvents, CatalogApplication, Laravel]
+
+    SearchDomain: [SharedDomain]
+    SearchApplication: [SharedDomain, SharedApplication, SearchDomain, CatalogEvents]
+    SearchInfrastructure: [SharedDomain, SharedApplication, SharedInfrastructure, SearchDomain, SearchApplication, CatalogEvents, Laravel, Elasticsearch]
+
+    Laravel: ~
+    Elasticsearch: ~
