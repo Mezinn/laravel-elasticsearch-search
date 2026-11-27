@@ -16,6 +16,14 @@ interface SearchIndex
     public function rebuild(callable $progress): RebuildReport;
 
     /**
+     * Brings the given products in line with the catalogue: indexes the ones that exist and
+     * deletes the ones that don't, in the live version and in one being built.
+     *
+     * @param list<int> $productIds
+     */
+    public function sync(array $productIds): void;
+
+    /**
      * Switches back to the previous version; returns it, or null if there is none.
      */
     public function rollback(): ?string;

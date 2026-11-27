@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Search\Infrastructure\Catalog;
 
+use App\Search\Application\SyncProducts\CatalogProductIds;
 use App\Shared\Infrastructure\Elasticsearch\Search\Payload;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
@@ -15,7 +16,7 @@ use UnexpectedValueException;
  * Reads products from the catalogue tables for indexing. This is Search's anti-corruption
  * layer: one join instead of hydrating Catalog aggregates, which also keeps a full reindex fast.
  */
-final readonly class CatalogReader
+final readonly class CatalogReader implements CatalogProductIds
 {
     public function __construct(private ConnectionInterface $db) {}
 
@@ -56,6 +57,23 @@ final readonly class CatalogReader
                 yield $chunk;
             }
         } while (count($chunk) === $size);
+    }
+
+    public function ofBrand(int $brandId, int $chunkSize): iterable
+    {
+        $lastId = 0;
+
+        do {
+            $ids = array_values(array_map(
+                static fn (mixed $id): int => is_numeric($id) ? (int) $id : throw new UnexpectedValueException('Non-numeric product id.'),
+                $this->db->table('products')->where('brand_id', $brandId)->where('id', '>', $lastId)->orderBy('id')->limit($chunkSize)->pluck('id')->all(),
+            ));
+
+            if ($ids !== []) {
+                $lastId = $ids[count($ids) - 1];
+                yield $ids;
+            }
+        } while (count($ids) === $chunkSize);
     }
 
     /**

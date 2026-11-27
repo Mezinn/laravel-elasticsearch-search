@@ -60,6 +60,18 @@ trait UsesElasticsearch
     }
 
     /**
+     * The stored source of a document, or null if the index doesn't have it.
+     */
+    protected function indexedDocument(string $index, int $id): ?Payload
+    {
+        $this->refreshIndices();
+        $response = $this->elasticsearch()->search(['index' => $index, 'body' => ['query' => ['ids' => ['values' => [(string) $id]]]]]);
+        $hits = self::read($response)->object('hits')->objects('hits');
+
+        return $hits === [] ? null : $hits[0]->object('_source');
+    }
+
+    /**
      * @return array<string, mixed>
      */
     protected function indexSettings(string $index): array

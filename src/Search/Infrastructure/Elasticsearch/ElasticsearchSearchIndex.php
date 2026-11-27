@@ -8,13 +8,15 @@ use App\Search\Domain\Index\RebuildAlreadyRunning;
 use App\Search\Domain\Index\RebuildReport;
 use App\Search\Domain\Index\SearchIndex;
 use App\Search\Infrastructure\Catalog\CatalogReader;
+use App\Search\Infrastructure\Catalog\ProductSnapshot;
 use App\Shared\Infrastructure\Elasticsearch\Index\BulkResponse;
 use App\Shared\Infrastructure\Elasticsearch\Index\IndexBuildInProgress;
 use App\Shared\Infrastructure\Elasticsearch\Index\IndexBuildRegistry;
 use App\Shared\Infrastructure\Elasticsearch\Index\IndexManager;
 
 /**
- * Rebuilds the products index from the catalogue, one version at a time.
+ * The products index: rebuilt from the catalogue one version at a time, and kept in sync
+ * with it in between.
  */
 final readonly class ElasticsearchSearchIndex implements SearchIndex
 {
@@ -70,6 +72,14 @@ final readonly class ElasticsearchSearchIndex implements SearchIndex
         );
     }
 
+    public function sync(array $productIds): void
+    {
+        $snapshots = $this->catalog->snapshots($productIds);
+        $found = array_map(static fn (ProductSnapshot $snapshot): int => $snapshot->id, $snapshots);
+
+        $this->writer->write($snapshots, $this->liveTargets(), array_values(array_diff($productIds, $found)));
+    }
+
     public function rollback(): ?string
     {
         return $this->indices->rollback($this->definition);
@@ -78,5 +88,29 @@ final readonly class ElasticsearchSearchIndex implements SearchIndex
     public function releaseRebuildLock(): void
     {
         $this->builds->finish($this->definition);
+    }
+
+    /**
+     * The live alias, plus the version being built if a rebuild is running.
+     *
+     * @return list<string>
+     */
+    private function liveTargets(): array
+    {
+        $targets = [];
+
+        // Writing to an alias that doesn't exist yet would make Elasticsearch auto-create a plain
+        // index under that name and block the alias. Before the first rebuild, there's nothing to sync.
+        if ($this->indices->exists($this->definition)) {
+            $targets[] = $this->definition->alias();
+        }
+
+        $building = $this->builds->building($this->definition);
+
+        if ($building !== null) {
+            $targets[] = $building;
+        }
+
+        return $targets;
     }
 }

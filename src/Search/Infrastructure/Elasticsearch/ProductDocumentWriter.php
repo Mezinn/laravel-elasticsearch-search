@@ -24,10 +24,11 @@ final readonly class ProductDocumentWriter
     public function __construct(private Client $client) {}
 
     /**
-     * @param list<ProductSnapshot> $snapshots
+     * @param list<ProductSnapshot> $snapshots documents to index
      * @param list<string> $targets index names or aliases to write to
+     * @param list<int> $deletedIds documents to delete
      */
-    public function write(array $snapshots, array $targets): BulkResponse
+    public function write(array $snapshots, array $targets, array $deletedIds = []): BulkResponse
     {
         $body = [];
 
@@ -35,6 +36,12 @@ final readonly class ProductDocumentWriter
             foreach ($snapshots as $snapshot) {
                 $body[] = ['index' => ['_index' => $target, '_id' => (string) $snapshot->id, 'version' => $snapshot->version, 'version_type' => 'external_gte']];
                 $body[] = ProductDocument::from($snapshot);
+            }
+
+            foreach ($deletedIds as $id) {
+                // "Now" is newer than any updated_at, so a stale copy arriving later is rejected for
+                // as long as Elasticsearch keeps the tombstone (index.gc_deletes, 60 s by default).
+                $body[] = ['delete' => ['_index' => $target, '_id' => (string) $id, 'version' => (int) (microtime(true) * 1_000_000), 'version_type' => 'external']];
             }
         }
 

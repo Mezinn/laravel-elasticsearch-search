@@ -44,7 +44,7 @@ services:
 
   queue:
     <<: *app
-    command: php artisan queue:work --max-time=3600
+    command: php artisan queue:work --queue=search,default --max-time=3600
 
   nginx:
     image: nginx:1.27-alpine
