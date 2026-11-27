@@ -7,6 +7,10 @@ return [
         'alias' => 'products',
         'shards' => (int) env('SEARCH_PRODUCTS_SHARDS', 1),
         'replicas' => (int) env('SEARCH_PRODUCTS_REPLICAS', 0),
+        // Products per _bulk request during a rebuild.
+        'batch_size' => 2000,
+        // Old versions kept after a rebuild, so there is something to roll back to.
+        'keep_previous' => 1,
     ],
 
     /*
