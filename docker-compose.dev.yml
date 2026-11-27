@@ -1,0 +1,12 @@
+# Bind-mounts the source tree for development:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# vendor/ then comes from the host, so run `composer install` there first.
+x-dev: &dev
+  volumes:
+    - ./:/var/www/html
+  environment:
+    PHP_OPCACHE_VALIDATE_TIMESTAMPS: "1"
+
+services:
+  app: *dev
+  queue: *dev
