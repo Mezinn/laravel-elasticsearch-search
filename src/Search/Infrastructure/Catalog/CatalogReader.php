@@ -58,6 +58,36 @@ final readonly class CatalogReader
         } while (count($chunk) === $size);
     }
 
+    /**
+     * @return array<string, string> brand slug => name
+     */
+    public function brandNames(): array
+    {
+        $names = [];
+
+        foreach ($this->db->table('brands')->get(['slug', 'name']) as $row) {
+            $row = Payload::of(get_object_vars($row));
+            $names[$row->string('slug')] = $row->string('name');
+        }
+
+        return $names;
+    }
+
+    /**
+     * @return array<string, array<string, string>> category slug => locale => name
+     */
+    public function categoryNames(): array
+    {
+        $names = [];
+
+        foreach ($this->db->table('categories')->get(['slug', 'name']) as $row) {
+            $row = Payload::of(get_object_vars($row));
+            $names[$row->string('slug')] = self::json($row->string('name'));
+        }
+
+        return $names;
+    }
+
     private function query(): Builder
     {
         return $this->db->table('products', 'p')

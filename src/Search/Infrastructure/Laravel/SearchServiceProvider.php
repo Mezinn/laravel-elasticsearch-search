@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Search\Infrastructure\Laravel;
 
 use App\Search\Domain\Index\SearchIndex;
+use App\Search\Domain\ProductSearchEngine;
 use App\Search\Infrastructure\Catalog\CatalogReader;
 use App\Search\Infrastructure\Console\ReindexCommand;
+use App\Search\Infrastructure\Elasticsearch\ElasticsearchProductSearchEngine;
 use App\Search\Infrastructure\Elasticsearch\ElasticsearchSearchIndex;
 use App\Search\Infrastructure\Elasticsearch\ProductIndex;
 use App\Shared\Infrastructure\Elasticsearch\Index\IndexBuildRegistry;
@@ -46,6 +48,8 @@ final class SearchServiceProvider extends ServiceProvider
                 keepPrevious: max(0, $config->int('search.products.keep_previous')),
             );
         });
+
+        $this->app->bind(ProductSearchEngine::class, ElasticsearchProductSearchEngine::class);
     }
 
     public function boot(): void
