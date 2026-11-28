@@ -238,7 +238,7 @@ produces (trimmed):
 }
 ```
 
-Tick "ES query" on the demo page to see the full request behind any search. A selected value that
+Press "ES query" on the demo page to see the full request behind any search. A selected value that
 falls outside the top N buckets is still returned, so it can always be unticked.
 
 ![The Elasticsearch request behind a search](docs/screenshots/debug.png)
